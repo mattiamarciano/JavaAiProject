@@ -10,7 +10,7 @@
 * Since I really enjoy using AI, I decided to make an application that simulates the way modern
 * AI systems work.
 *
-* Of course I don't have a whole datacenter to exactly replicate big companies, but after
+* Of course, I don't have a whole datacenter to exactly replicate big companies, but after
 * experimenting with Ollama (a service that allows you to execute and run different AI
 * models directly on your machine, after downloading the model obviously),
 * which makes me able to generate answers using Artificial Intelligence directly on
@@ -53,7 +53,7 @@
 * TO GET A RESPONSE:
 * LOCAL AI ---> SERVER ---> CLIENT
 *
-* LOCAL AI --> RESPONDS WITH DATA IN THE POST SENT BY THE SERVER ---> SERVER --> TCP SOCKET --> CLIENT
+* LOCAL AI --> RESPONDS WITH DATA IN THE POST HTTP REQUEST SENT BY THE SERVER ---> SERVER --> TCP SOCKET --> CLIENT
 *
 *
 * I decided to make this project because, other than my curiosity in modern AI systems,
@@ -63,6 +63,7 @@
 * - SOCKETS (TCP in particular since i decided to use a connection-based communication in the project)
 * - PORTS
 * - URI AND URLS
+* - DATA FORMATS LIKE JSON FOR MAKING DIFFERENT SYSTEMS COMMUNICATE
 *
 * */
 
@@ -124,42 +125,93 @@ public class Ollama {
             var request = HttpRequest.newBuilder()
                     // Ollama address on the port 11434 using the API and the generate endpoint.
                     .uri(URI.create("http://localhost:" + PORT + "/api/generate"))
+                    //in the header of the request we must specify which data format we are looking for
                     .header("Content-Type", "application/json")  // The body is JSON.
                     // Since some Ollama models can take some time to generate an
                     // answer, a timeout of 5 minutes can be helpful with complex prompts.
                     .timeout(Duration.ofMinutes(this.timeoutInMinutes))
+                    //then build the POST request sending the json as a string
                     .POST(HttpRequest.BodyPublishers.ofString(json))
                     .build();
 
             var response = client.send(request, HttpResponse.BodyHandlers.ofString());  // Waits for the answer.
 
             /*
-            * If the status code of the response isn't 200 (which means OK),
+            * If the status code of the response isn't part of the 2xx family(which means the request was successful),
             * the system prints the error and returns no value.
             *
+            * The http status codes are divided into families based on the first digit:
+            * 1xx - continue
+            * 2xx - success
+            * 3xx - redirect
+            * 4xx - client error
+            * 5xx - server error
+            *
             * */
-            if (response.statusCode() != 200) {
+            if (response.statusCode() < 200 || response.statusCode() >= 300) {
                 System.out.println("HTTP error: " + response.statusCode());
                 System.out.println(response.body());
                 return null;
             }
 
-            // The result of the POST is a JSON with different parameters like model, response, done, timestamp...
-            // The answer looks like: {"model":"...","response":"Hello!","done":true,...}
-            // We take the text between "response":" and ","done".
+            /* The result of the POST is a JSON with different parameters like model, response, done, timestamp...
+             The answer looks like: {"model":"...","response":"Hello!","done":true,...}
+             We take the text between "response":" and ","done".
+             In this application the extrapolation of values from the json given by the request happens in a
+             fragile way, using string manipulation so we search for the string "'response':" in the json and
+             return the value starting from that point,
+             then end before "'done':", another parameter of the json
+
+             This operation could be simplified using an external library like Jackson to help extrapolate
+             data from the json format
+
+             */
+
             var body = response.body();
-            var key = "\"response\":\"";
+            /*
+            we set the response key, that contains the actual ai response
+            to do string manipulation starting from that point on
+            * */
+            var key = "\"response\":\""; //
+            /*
+            * the system needs the index of the key so using the indexOf function, this
+            * function returns the index
+            * of the starting character of the string or -1 if not found
+            * */
             var start = body.indexOf(key);
+
+            /*
+            * if the response field index search returns -1 (so the field wasn't found in the json)
+            * the program sends an output message and returns no value as a response
+            * */
 
             if (start == -1) {
                 System.out.println("Response field not found.");
                 return null;
             }
 
+
+            /*
+            * to skip the "response" string we need to sum the length of the
+            * string to the starting point so that we only get the actual answer
+            *
+            * */
             start += key.length();  // Skips the key "response":" .
+
+            /*
+            * the end point is represented by the 'done' string, because it is the
+            * parameter next to the answer
+            *
+            * */
 
             var end = body.indexOf("\",\"done\"", start);
 
+            /*
+            * if the string 'done' isn't found (the indexOf functions returns -1) the format is wrong or not allowed by the system
+            * so then we need to return no value and print an error
+            *
+            *
+            * */
             if (end == -1) {
                 System.out.println("Unrecognized JSON format.");
                 return null;
