@@ -68,6 +68,7 @@
  * - Ports
  * - URIs and URLs
  * - Data formats such as JSON, used to make different systems communicate
+ * - Client - server architecture and how to make different system communicate
  */
 
 
@@ -96,14 +97,15 @@ import java.time.Duration;
  * and returns the model's answer.
  */
 public class Ollama {
-    private static final int PORT = 11434;  // Port of the Ollama API.
+    private final int PORT;  // Port of the Ollama API.
     private final HttpClient client;        // Used to send the HTTP requests.
     private String model;                   // Model that generates the answers.
     private final int timeoutInMinutes;     // Maximum time to wait for an answer.
 
     public Ollama(String model) {
-        this.timeoutInMinutes = 5;
         this.model = model;
+        this.PORT = ConfigManager.getInt("ollama.port");
+        this.timeoutInMinutes = ConfigManager.getInt("http.timeout.minutes");
         this.client = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(5))  // Gives up after 5 seconds if the connection can't be opened (e.g. Ollama is off).
                 .build();
@@ -140,7 +142,7 @@ public class Ollama {
 
             var request = HttpRequest.newBuilder()
                     // Address of the Ollama API "generate" endpoint on port 11434.
-                    .uri(URI.create("http://localhost:" + PORT + "/api/generate"))
+                    .uri(URI.create("http://localhost:" + PORT + " " + ConfigManager.get("ollama.generate.endpoint")))
                     // The Content-Type header tells Ollama the format of the data we are sending (JSON).
                     .header("Content-Type", "application/json")
                     // Some models can take a long time to answer,
