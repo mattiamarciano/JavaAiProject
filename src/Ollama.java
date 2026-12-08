@@ -71,19 +71,6 @@
  * - Client - server architecture and how to make different system communicate
  */
 
-
-/*
- * The libraries below let the server communicate with the AI running on Ollama.
- *
- * LIBRARIES BREAKDOWN:
- * - IOException: catches input/output errors during the communication
- * - ConnectException: detects when the AI service cannot be reached
- * - URI: represents the address of the Ollama API
- * - HttpClient: sends the HTTP requests to Ollama
- * - HttpRequest: builds the HTTP request (address, headers, method and body)
- * - HttpResponse: contains Ollama's response (status code and body)
- * - Duration: represents an amount of time, used for the timeouts
- */
 import java.io.IOException;
 import java.net.ConnectException;
 import java.net.URI;
@@ -97,29 +84,67 @@ import java.time.Duration;
  * and returns the model's answer.
  */
 public class Ollama {
-    private final int PORT;  // Port of the Ollama API.
-    private final HttpClient client;        // Used to send the HTTP requests.
-    private String model;                   // Model that generates the answers.
-    private final int timeoutInMinutes;     // Maximum time to wait for an answer.
+    private final int port;              // Port of the Ollama API.
+    private HttpClient httpClient;       // Used to send the HTTP requests.
+    private String model;                // Model that generates the answers.
+    private int timeoutInMinutes;        // Maximum time to wait for an answer.
+    private int connectTimeoutInSeconds;
 
-    public Ollama(String model) {
+    public Ollama() throws ModelNotFoundException {
+        this("gemma4", 5, 5);
+    }
+
+    public Ollama(String model) throws ModelNotFoundException {
+        this(model, 5, 5);
+    }
+
+    public Ollama(String model, int timeoutInMinutes, int connectTimeoutInSeconds) throws ModelNotFoundException {
+        if (!this.checkModel(model))
+            throw new ModelNotFoundException();
         this.model = model;
-        this.PORT = ConfigManager.getInt("ollama.port");
-        this.timeoutInMinutes = ConfigManager.getInt("http.timeout.minutes");
-        this.client = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(5))  // Gives up after 5 seconds if the connection can't be opened (e.g. Ollama is off).
+        this.port = 11434;
+        this.timeoutInMinutes = timeoutInMinutes;
+        this.connectTimeoutInSeconds = connectTimeoutInSeconds;
+        this.httpClient = buildHttpClient();
+    }
+
+    private HttpClient buildHttpClient() {
+        return HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(this.connectTimeoutInSeconds)) // Gives up if the connection can't be opened (e.g. Ollama is off).
                 .build();
     }
 
-    public void setModel(String model) {
+    public void setModel(String model) throws ModelNotFoundException {
+        if (!this.checkModel(model))
+            throw new ModelNotFoundException();
         this.model = model;
+    }
+
+    private boolean checkModel(String model) {
+        String[] available = new String[] {"gemma4", "llama3.2", "qwen3.5"};
+        for (var s : available)
+            if (s.equals(model))
+                return true;
+        return false;
+    }
+
+    public void setConnectTimeoutInSeconds(int seconds) {
+        this.connectTimeoutInSeconds = seconds;
+        this.httpClient = this.buildHttpClient();
+    }
+
+    public void setTimeoutInMinutes(int timeoutInMinutes) {
+        this.timeoutInMinutes = timeoutInMinutes;
+    }
+
+    public void setHttpClient(HttpClient client) {
+        this.httpClient = client;
     }
 
     /*
      * Sends the prompt to Ollama and returns the generated answer.
      * The returned text still contains JSON escape sequences (e.g. \n, \", è),
      * because the response is extracted with simple string manipulation.
-     *
      */
     public String generateAnswer(String prompt) {
         try {
@@ -142,7 +167,7 @@ public class Ollama {
 
             var request = HttpRequest.newBuilder()
                     // Address of the Ollama API "generate" endpoint on port 11434.
-                    .uri(URI.create("http://localhost:" + PORT + " " + ConfigManager.get("ollama.generate.endpoint")))
+                    .uri(URI.create("http://localhost:" + this.port + "/api/generate"))
                     // The Content-Type header tells Ollama the format of the data we are sending (JSON).
                     .header("Content-Type", "application/json")
                     // Some models can take a long time to answer,
@@ -152,7 +177,7 @@ public class Ollama {
                     .POST(HttpRequest.BodyPublishers.ofString(json))
                     .build();
 
-            var response = this.client.send(request, HttpResponse.BodyHandlers.ofString());  // Blocks until the answer arrives.
+            var response = this.httpClient.send(request, HttpResponse.BodyHandlers.ofString()); // Blocks until the answer arrives.
 
             /*
              * If the status code is not in the 2xx family (success),
@@ -167,6 +192,7 @@ public class Ollama {
              */
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
                 System.out.println("HTTP error: " + response.statusCode());
+                System.out.println(response.headers());
                 System.out.println(response.body());
                 return null;
             }
@@ -211,21 +237,21 @@ public class Ollama {
                 return null;
             }
 
-            return body.substring(start, end);  // Only the answer text.
+            return body.substring(start, end); // Only the answer text.
 
         /*
          * Exception handling for the errors that can occur while using the service:
          * Ollama not reachable, interrupted request, other network errors
          * and invalid URL. Each case prints an error message.
          */
-        } catch (ConnectException e) {  // Ollama is not running or not reachable.
+        } catch (ConnectException e) { // Ollama is not running or is not reachable.
             System.out.println("Ollama is not running or is not reachable.");
-        } catch (InterruptedException e) {  // The thread was interrupted while waiting.
+        } catch (InterruptedException e) { // The thread was interrupted while waiting.
             Thread.currentThread().interrupt();
             System.out.println("Request interrupted.");
-        } catch (IOException e) {  // Other network errors.
+        } catch (IOException e) { // Other network errors.
             System.out.println("Error during communication: " + e.getMessage());
-        } catch (IllegalArgumentException e) {  // Invalid URL (only possible if the address is changed).
+        } catch (IllegalArgumentException e) { // Invalid URL (only possible if the address is changed).
             System.out.println("Invalid URL: " + e.getMessage());
         }
 
