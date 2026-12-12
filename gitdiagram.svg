@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="500" viewBox="0 0 1000 500" role="img">
+  <title>Architettura del progetto TPSIT</title>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#8B7BA8"/>
+    </marker>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="160%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.5" flood-color="#6B5A8A" flood-opacity="0.22"/>
+    </filter>
+    <linearGradient id="gUser" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EDECFE"/><stop offset="1" stop-color="#D3D2F6"/></linearGradient>
+    <linearGradient id="gBlue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ECEEFD"/><stop offset="1" stop-color="#DADEF8"/></linearGradient>
+    <linearGradient id="gPeach" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBF0EB"/><stop offset="1" stop-color="#F1DDD3"/></linearGradient>
+    <linearGradient id="gGreen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9F2EE"/><stop offset="1" stop-color="#D5E4DD"/></linearGradient>
+    <linearGradient id="gLav" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ECEAFD"/><stop offset="1" stop-color="#D7D4F6"/></linearGradient>
+    <style>
+      .title { font-family: Inter, -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 15px; font-weight: 600; fill: #1E1B2E; }
+      .file  { font-family: "JetBrains Mono", "SF Mono", Menlo, monospace; font-size: 13px; }
+      .group { font-family: "JetBrains Mono", "SF Mono", Menlo, monospace; font-size: 13px; letter-spacing: 2.5px; }
+      .edge  { fill: none; stroke: #8B7BA8; stroke-width: 1.6; }
+      .lbl   { font-family: "JetBrains Mono", "SF Mono", Menlo, monospace; font-size: 13px; fill: #3D3A4B; text-anchor: middle; }
+    </style>
+  </defs>
+
+  <rect width="1000" height="500" fill="#EFE7FA"/>
+
+  <!-- Groups -->
+  <rect x="200" y="64" width="212" height="126" rx="18" fill="#DCE0FA" stroke="#C9D0F5"/>
+  <text class="group" x="220" y="90" fill="#4A63B0">CONSOLE CLIENT</text>
+
+  <rect x="520" y="30" width="460" height="210" rx="18" fill="#F5E3DB" stroke="#EBCFC2"/>
+  <text class="group" x="540" y="58" fill="#A86A3A">TCP SERVER</text>
+
+  <rect x="520" y="300" width="460" height="180" rx="18" fill="#D8E7E0" stroke="#C2DACF"/>
+
+  <!-- Edges -->
+  <path class="edge" d="M108,135 H222" marker-end="url(#a)"/>
+  <path class="edge" d="M388,150 H488 Q498,150 498,160 V170 Q498,180 508,180 H546" marker-end="url(#a)"/>
+  <path class="edge" d="M920,150 V80 Q920,70 910,70 H470 Q460,70 460,80 V110 Q460,120 450,120 H390" marker-end="url(#a)"/>
+  <path class="edge" d="M648,150 V122 Q648,112 658,112 H855 Q865,112 865,122 V148" marker-end="url(#a)"/>
+  <path class="edge" d="M800,210 V260 Q800,270 790,270 H625 Q615,270 615,280 V388" marker-end="url(#a)"/>
+  <path class="edge" d="M900,210 V388" marker-end="url(#a)"/>
+  <path class="edge" d="M690,420 H714" marker-end="url(#a)"/>
+  <path class="edge" d="M540,405 H412" marker-end="url(#a)"/>
+  <path class="edge" d="M410,435 H538" marker-end="url(#a)"/>
+
+  <!-- Group label drawn over the line, like gitdiagram -->
+  <rect x="536" y="314" width="214" height="20" fill="#D8E7E0"/>
+  <text class="group" x="540" y="328" fill="#3E8A68">LOCAL AI INTEGRATION</text>
+
+  <!-- Edge labels (rects hide the line behind labels that sit on it) -->
+  <rect x="110" y="116" width="88" height="38" fill="#EFE7FA"/>
+  <text class="lbl" x="154" y="131">enters menu<tspan x="154" dy="16">choices</tspan></text>
+
+  <text class="lbl" x="466" y="205">sends TCP<tspan x="466" dy="16">commands</tspan></text>
+
+  <rect x="708" y="51" width="104" height="38" fill="#F5E3DB"/>
+  <text class="lbl" x="760" y="66">writes socket<tspan x="760" dy="16">response</tspan></text>
+
+  <rect x="686" y="93" width="140" height="38" fill="#F5E3DB"/>
+  <text class="lbl" x="756" y="108">dispatches<tspan x="756" dy="16">connection thread</tspan></text>
+
+  <rect x="645" y="251" width="110" height="38" fill="#EFE7FA"/>
+  <text class="lbl" x="700" y="266">calls setModel<tspan x="700" dy="16">generateAnswer</tspan></text>
+
+  <rect x="848" y="251" width="104" height="38" fill="#EFE7FA"/>
+  <text class="lbl" x="900" y="266">catches model<tspan x="900" dy="16">exception</tspan></text>
+
+  <text class="lbl" x="703" y="362">throws model<tspan x="703" dy="16">exception</tspan></text>
+
+  <text class="lbl" x="470" y="375">POSTs prompt<tspan x="470" dy="16">JSON</tspan></text>
+  <text class="lbl" x="468" y="460">returns<tspan x="468" dy="16">response JSON</tspan></text>
+
+  <!-- Nodes -->
+  <g filter="url(#sh)">
+    <circle cx="64" cy="135" r="44" fill="url(#gUser)" stroke="#B9B6EE"/>
+    <rect x="224" y="105" width="164" height="60" rx="10" fill="url(#gBlue)" stroke="#BFC7F0"/>
+    <rect x="548" y="150" width="200" height="60" rx="10" fill="url(#gPeach)" stroke="#E3C3B4"/>
+    <rect x="770" y="150" width="190" height="60" rx="10" fill="url(#gPeach)" stroke="#E3C3B4"/>
+    <rect x="540" y="390" width="150" height="60" rx="10" fill="url(#gGreen)" stroke="#BCD4C9"/>
+    <rect x="716" y="390" width="244" height="60" rx="10" fill="url(#gGreen)" stroke="#BCD4C9"/>
+    <rect x="250" y="390" width="160" height="60" rx="10" fill="url(#gLav)" stroke="#BDB8EE"/>
+  </g>
+
+  <text class="title" x="64" y="140" text-anchor="middle">Local User</text>
+
+  <text class="title" x="240" y="130">TCP Client Menu</text>
+  <text class="file"  x="240" y="151" fill="#4B4F7A">TCPClient.java</text>
+
+  <text class="title" x="564" y="175">TCP Server Listener</text>
+  <text class="file"  x="564" y="196" fill="#6B5248">TCPServer.java</text>
+
+  <text class="title" x="786" y="175">Request Handler</text>
+  <text class="file"  x="786" y="196" fill="#6B5248">RequestHandler.java</text>
+
+  <text class="title" x="556" y="415">Ollama Client</text>
+  <text class="file"  x="556" y="436" fill="#4C5F57">Ollama.java</text>
+
+  <text class="title" x="732" y="415">Model Not Found Exception</text>
+  <text class="file"  x="732" y="436" fill="#4C5F57">ModelNotFoundException.java</text>
+
+  <text class="title" x="330" y="425" text-anchor="middle">Ollama Service</text>
+</svg>
